@@ -69,15 +69,15 @@
   .dbody{padding:12px 13px 14px}
   .grp{margin:0 0 4px}
   .grp h3{margin:2px 0 8px;font-size:.72rem;font-weight:700;color:var(--ink-soft)}
-  .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
-  @media(max-width:360px){.fields{grid-template-columns:1fr}}
-  .field{display:flex;flex-direction:column;gap:5px}
+  .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+  @media(max-width:360px){.fields{grid-template-columns:minmax(0,1fr)}}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
   .field label{font-size:.78rem;color:var(--ink);font-weight:600}
   .field.full{grid-column:1 / -1}
   .stepper{display:flex;align-items:stretch;background:var(--input);border:1px solid var(--input-border);
-    border-radius:11px;overflow:hidden;height:46px}
+    border-radius:11px;overflow:hidden;height:46px;min-width:0}
   .stepper button{border:0;background:transparent;color:var(--navy);font-size:1.5rem;font-weight:600;
-    width:46px;flex:0 0 46px;cursor:pointer;line-height:1;touch-action:manipulation}
+    width:44px;flex:0 0 44px;cursor:pointer;line-height:1;touch-action:manipulation}
   .stepper button:active{background:rgba(0,0,0,.08)}
   .stepper input{flex:1;min-width:0;border:0;background:transparent;text-align:center;font-size:1.1rem;
     font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
@@ -114,7 +114,7 @@
     <p class="range" id="range"></p>
     <div class="legend">
       <span class="chip"><span class="sw"></span> Tap − / + or type</span>
-      <span class="chip"><b style="color:var(--accent)">Total applies</b> is automatic</span>
+      <span class="chip"><b style="color:var(--accent)">Total applies</b> = auto (applies + cold emails)</span>
     </div>
   </header>
 
@@ -156,17 +156,16 @@
   var TODAY_ISO=iso(new Date(2026,11,28)); // today per the brief
 
   var FIELDS=[
-    {k:"companies",l:"Companies applied (unique)",g:"apps"},
     {k:"naukri",l:"Naukri applies",g:"apps"},
     {k:"site",l:"Company-site applies",g:"apps"},
     {k:"linkedin",l:"LinkedIn applies",g:"apps"},
     {k:"other",l:"Other applies",g:"apps"},
+    {k:"cold",l:"Cold recruiter emails",g:"apps"},
     {k:"msgs",l:"LinkedIn messages",g:"reach"},
-    {k:"cold",l:"Cold recruiter emails",g:"reach"},
     {k:"followups",l:"Follow-ups",g:"reach"}
   ];
-  var TOTAL_KEYS=["naukri","site","linkedin","other"];
-  var REACH_KEYS=["msgs","cold","followups"];
+  var TOTAL_KEYS=["naukri","site","linkedin","other","cold"];
+  var REACH_KEYS=["msgs","followups"];
 
   function iso(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
   function p2(n){return (n<10?"0":"")+n;}
@@ -183,7 +182,7 @@
     var raw=rawGet();
     if(raw){hadSaved=true;try{var o=JSON.parse(raw);if(o&&o.days)state.days=o.days;}catch(e){}}
   })();
-  function blank(){return {companies:0,naukri:0,site:0,linkedin:0,other:0,msgs:0,cold:0,followups:0,names:""};}
+  function blank(){return {naukri:0,site:0,linkedin:0,other:0,cold:0,msgs:0,followups:0,names:""};}
   function day(isoKey){if(!state.days[isoKey])state.days[isoKey]=blank();return state.days[isoKey];}
 
   // build date list
@@ -322,14 +321,14 @@
   document.getElementById("floatToday").addEventListener("click",goToday);
 
   // ---- export helpers ----
-  var HEAD=["Date","Day","Companies applied (unique)","Naukri applies","Company-site applies",
-    "LinkedIn applies","Other applies","Total applies","LinkedIn messages","Cold recruiter emails",
+  var HEAD=["Date","Day","Naukri applies","Company-site applies","LinkedIn applies",
+    "Other applies","Cold recruiter emails","Total applies","LinkedIn messages",
     "Follow-ups","Company names"];
   function rows(){
     return DATES.map(function(dt){var k=iso(dt),r=state.days[k]||blank();
       return [dt.getDate()+" "+MON[dt.getMonth()]+" "+dt.getFullYear(),DOW[dt.getDay()],
-        r.companies||0,r.naukri||0,r.site||0,r.linkedin||0,r.other||0,totalOf(r),
-        r.msgs||0,r.cold||0,r.followups||0,(r.names||"").replace(/\s*\n\s*/g,"; ")];});
+        r.naukri||0,r.site||0,r.linkedin||0,r.other||0,r.cold||0,totalOf(r),
+        r.msgs||0,r.followups||0,(r.names||"").replace(/\s*\n\s*/g,"; ")];});
   }
   function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
   function download(name,text,type){
