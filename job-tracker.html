@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job application tracker</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e9edf2; --card:#ffffff; --ink:#15314f; --ink-soft:#4a5e74; --muted:#8695a6;
+    --navy:#1b3a5b; --navy-deep:#122840; --line:#d7dde5;
+    --input:#fdf6d6; --input-border:#e6d79a;
+    --accent:#c8891d; --accent-soft:#f4e6c1; --good:#2f7d57; --weekend:#eef1f5;
+    --ring:#c8891d;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1621; --card:#17222f; --ink:#e7eef6; --ink-soft:#9fb0c2; --muted:#7b8a99;
+      --navy:#1e344c; --navy-deep:#0b1726; --line:#263340;
+      --input:#2c2a1b; --input-border:#55512e;
+      --accent:#e0a93b; --accent-soft:#2f2a18; --good:#4fae7f; --weekend:#121b26;
+      --ring:#e0a93b;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px; line-height:1.4; padding:0 12px env(safe-area-inset-bottom) 12px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:640px;margin:0 auto}
+
+  header.hero{padding:22px 2px 10px}
+  .hero h1{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .hero .range{margin:4px 0 0;color:var(--ink-soft);font-size:.9rem}
+  .legend{margin:10px 0 0;font-size:.78rem;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+  .legend .chip{display:inline-flex;align-items:center;gap:6px}
+  .legend .sw{width:13px;height:13px;border-radius:3px;border:1px solid var(--input-border);background:var(--input)}
+
+  /* summary ribbon */
+  .ribbon{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;border-radius:14px;
+    padding:12px 14px;margin:10px 0 16px;box-shadow:0 6px 18px rgba(10,25,45,.18)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .stat{text-align:center}
+  .stat b{display:block;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .stat span{font-size:.66rem;color:#c7d6e6;letter-spacing:.02em}
+  .bar{height:7px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:11px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s ease}
+  .ribbon .save{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:.72rem;color:#c7d6e6}
+  .ribbon .save button{font-size:.72rem}
+
+  /* day card */
+  .day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+  .day.today{border-color:var(--ring);box-shadow:0 0 0 2px var(--ring) inset}
+  .day.weekend{background:var(--weekend)}
+  .dhead{display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;padding:9px 13px}
+  .dhead .dnum{font-weight:800;font-size:1.05rem;letter-spacing:-.01em}
+  .dhead .dday{font-size:.8rem;color:#cdddef}
+  .tag{font-size:.62rem;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:20px}
+  .tag.wk{background:#2d4e71;color:#cdddef}
+  .tag.now{background:var(--accent);color:#1b2330}
+  .dhead .tot{margin-left:auto;display:flex;align-items:baseline;gap:6px;background:var(--accent);color:#1b2330;
+    padding:4px 11px;border-radius:20px;font-weight:800}
+  .dhead .tot small{font-weight:700;font-size:.6rem;opacity:.85}
+  .dhead .tot b{font-variant-numeric:tabular-nums;font-size:1rem}
+
+  .dbody{padding:12px 13px 14px}
+  .grp{margin:0 0 4px}
+  .grp h3{margin:2px 0 8px;font-size:.72rem;font-weight:700;color:var(--ink-soft)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  @media(max-width:360px){.fields{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:.78rem;color:var(--ink);font-weight:600}
+  .field.full{grid-column:1 / -1}
+  .stepper{display:flex;align-items:stretch;background:var(--input);border:1px solid var(--input-border);
+    border-radius:11px;overflow:hidden;height:46px}
+  .stepper button{border:0;background:transparent;color:var(--navy);font-size:1.5rem;font-weight:600;
+    width:46px;flex:0 0 46px;cursor:pointer;line-height:1;touch-action:manipulation}
+  .stepper button:active{background:rgba(0,0,0,.08)}
+  .stepper input{flex:1;min-width:0;border:0;background:transparent;text-align:center;font-size:1.1rem;
+    font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .stepper input:focus{outline:none}
+  .readonly{display:flex;align-items:center;justify-content:center;height:46px;border-radius:11px;
+    border:1px dashed var(--line);background:transparent;font-weight:800;font-size:1.1rem;
+    color:var(--accent);font-variant-numeric:tabular-nums}
+  textarea.names{width:100%;min-height:54px;resize:vertical;border:1px solid var(--input-border);
+    background:var(--input);color:var(--ink);border-radius:11px;padding:9px 11px;font:inherit;font-size:.9rem}
+  textarea.names:focus{outline:2px solid var(--ring);outline-offset:1px}
+
+  .tools{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:4px 0 26px}
+  .tools h3{margin:0 0 10px;font-size:.85rem;color:var(--ink-soft)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;
+    font-size:.82rem;padding:9px 13px;border-radius:10px;cursor:pointer;touch-action:manipulation}
+  button.b.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+  button.b:active{transform:translateY(1px)}
+  button.b.danger{color:#b4452f;border-color:#e3b7ad}
+  .hint{font-size:.74rem;color:var(--muted);margin-top:10px;line-height:1.45}
+  .float{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9;
+    background:var(--accent);color:#1b2330;border:0;border-radius:24px;padding:11px 16px;font-weight:800;
+    font-size:.82rem;box-shadow:0 6px 16px rgba(10,25,45,.28);cursor:pointer}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:6px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Job application tracker</h1>
+    <p class="range" id="range"></p>
+    <div class="legend">
+      <span class="chip"><span class="sw"></span> Tap − / + or type</span>
+      <span class="chip"><b style="color:var(--accent)">Total applies</b> is automatic</span>
+    </div>
+  </header>
+
+  <section class="ribbon" aria-label="Summary">
+    <div class="stats">
+      <div class="stat"><b id="sApps">0</b><span>Applications</span></div>
+      <div class="stat"><b id="sReach">0</b><span>Outreach</span></div>
+      <div class="stat"><b id="sDays">0</b><span>Days logged</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>Day streak</span></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="save"><span id="saveState">Saving locally…</span>
+      <button class="b" style="padding:5px 10px" id="toToday">Go to today</button></div>
+  </section>
+
+  <main id="list"></main>
+
+  <section class="tools">
+    <h3>Save a copy of your data</h3>
+    <div class="btns">
+      <button class="b primary" id="csv">Download CSV</button>
+      <button class="b" id="copy">Copy for Sheets</button>
+      <button class="b" id="backup">Download backup</button>
+      <button class="b" id="restoreBtn">Restore backup</button>
+      <input type="file" id="restore" accept=".json,application/json">
+      <button class="b danger" id="reset">Clear all</button>
+    </div>
+    <p class="hint">Your entries save automatically inside this phone's browser. Keep this file, and don't clear site data, so nothing is lost. Moving to another phone? Use <b>Download backup</b> here, then <b>Restore backup</b> there. <b>Download CSV</b> opens in Excel or Google Sheets.</p>
+  </section>
+</div>
+
+<button class="float" id="floatToday">Today</button>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="jobtracker.v1";
+  var START=new Date(2026,11,28), END=new Date(2027,0,31); // 28 Dec 2026 -> 31 Jan 2027
+  var TODAY_ISO=iso(new Date(2026,11,28)); // today per the brief
+
+  var FIELDS=[
+    {k:"companies",l:"Companies applied (unique)",g:"apps"},
+    {k:"naukri",l:"Naukri applies",g:"apps"},
+    {k:"site",l:"Company-site applies",g:"apps"},
+    {k:"linkedin",l:"LinkedIn applies",g:"apps"},
+    {k:"other",l:"Other applies",g:"apps"},
+    {k:"msgs",l:"LinkedIn messages",g:"reach"},
+    {k:"cold",l:"Cold recruiter emails",g:"reach"},
+    {k:"followups",l:"Follow-ups",g:"reach"}
+  ];
+  var TOTAL_KEYS=["naukri","site","linkedin","other"];
+  var REACH_KEYS=["msgs","cold","followups"];
+
+  function iso(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
+  function p2(n){return (n<10?"0":"")+n;}
+  var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  // storage wrapper (localStorage; degrades to memory if unavailable)
+  var canSave=true, hadSaved=false;
+  function rawGet(){try{return localStorage.getItem(KEY);}catch(e){canSave=false;return null;}}
+  function rawSet(v){try{localStorage.setItem(KEY,v);return true;}catch(e){canSave=false;return false;}}
+
+  var state={days:{}};
+  (function load(){
+    var raw=rawGet();
+    if(raw){hadSaved=true;try{var o=JSON.parse(raw);if(o&&o.days)state.days=o.days;}catch(e){}}
+  })();
+  function blank(){return {companies:0,naukri:0,site:0,linkedin:0,other:0,msgs:0,cold:0,followups:0,names:""};}
+  function day(isoKey){if(!state.days[isoKey])state.days[isoKey]=blank();return state.days[isoKey];}
+
+  // build date list
+  var DATES=[];
+  for(var d=new Date(START); d<=END; d.setDate(d.getDate()+1)){DATES.push(new Date(d));}
+  document.getElementById("range").textContent=
+    DATES[0].getDate()+" "+MON[DATES[0].getMonth()]+" "+DATES[0].getFullYear()+"  →  "+
+    END.getDate()+" "+MON[END.getMonth()]+" "+END.getFullYear()+"  ·  one card per day";
+
+  var els={}; // iso -> {inp:{k:el}, total, names, card}
+  var list=document.getElementById("list");
+
+  DATES.forEach(function(dt){
+    var k=iso(dt), wk=(dt.getDay()===0||dt.getDay()===6), isToday=(k===TODAY_ISO);
+    var rec=day(k);
+    var card=document.createElement("section");
+    card.className="day"+(wk?" weekend":"")+(isToday?" today":"");
+    card.id="d-"+k;
+
+    var head=document.createElement("div"); head.className="dhead";
+    head.innerHTML='<span class="dnum">'+dt.getDate()+" "+MON[dt.getMonth()]+'</span>'+
+      '<span class="dday">'+DOW[dt.getDay()]+'</span>'+
+      (isToday?'<span class="tag now">TODAY</span>':(wk?'<span class="tag wk">WEEKEND</span>':''))+
+      '<span class="tot"><small>TOTAL</small><b id="tot-'+k+'">0</b></span>';
+    card.appendChild(head);
+
+    var body=document.createElement("div"); body.className="dbody";
+
+    var ref={inp:{}};
+    body.appendChild(group("Applications","apps",k,rec,ref));
+    body.appendChild(group("Outreach","reach",k,rec,ref));
+
+    // company names
+    var nf=document.createElement("div"); nf.className="field full";
+    var nl=document.createElement("label"); nl.textContent="Company names"; nl.setAttribute("for","nm-"+k);
+    var ta=document.createElement("textarea"); ta.className="names"; ta.id="nm-"+k;
+    ta.placeholder="e.g. Infosys, TCS, Zoho…"; ta.value=rec.names||"";
+    ta.addEventListener("input",function(){rec.names=ta.value;scheduleSave();});
+    nf.appendChild(nl); nf.appendChild(ta); body.appendChild(nf);
+
+    card.appendChild(body);
+    list.appendChild(card);
+    ref.total=document.getElementById("tot-"+k);
+    ref.card=card; els[k]=ref;
+    paintTotal(k);
+  });
+
+  function group(title,g,k,rec,ref){
+    var wrap=document.createElement("div"); wrap.className="grp";
+    var h=document.createElement("h3"); h.textContent=title; wrap.appendChild(h);
+    var grid=document.createElement("div"); grid.className="fields";
+    FIELDS.filter(function(f){return f.g===g;}).forEach(function(f){
+      grid.appendChild(fieldEl(f,k,rec,ref));
+    });
+    if(g==="apps"){
+      // Total applies (auto, read-only)
+      var fld=document.createElement("div"); fld.className="field";
+      var lab=document.createElement("label"); lab.textContent="Total applies (auto)";
+      var ro=document.createElement("div"); ro.className="readonly"; ro.id="rot-"+k; ro.textContent="0";
+      fld.appendChild(lab); fld.appendChild(ro); grid.appendChild(fld);
+    }
+    wrap.appendChild(grid); return wrap;
+  }
+
+  function fieldEl(f,k,rec,ref){
+    var fld=document.createElement("div"); fld.className="field";
+    var lab=document.createElement("label"); lab.textContent=f.l; lab.setAttribute("for",f.k+"-"+k);
+    var st=document.createElement("div"); st.className="stepper";
+    var minus=document.createElement("button"); minus.type="button"; minus.textContent="−";
+    minus.setAttribute("aria-label","Decrease "+f.l);
+    var inp=document.createElement("input"); inp.type="number"; inp.min="0"; inp.step="1";
+    inp.inputMode="numeric"; inp.id=f.k+"-"+k; inp.value=rec[f.k]||0;
+    var plus=document.createElement("button"); plus.type="button"; plus.textContent="+";
+    plus.setAttribute("aria-label","Increase "+f.l);
+
+    minus.addEventListener("click",function(){bump(k,f.k,-1);});
+    plus.addEventListener("click",function(){bump(k,f.k,1);});
+    inp.addEventListener("input",function(){
+      var v=parseInt(inp.value,10); if(isNaN(v)||v<0)v=0; rec[f.k]=v; afterChange(k);
+    });
+    inp.addEventListener("blur",function(){inp.value=rec[f.k]||0;});
+    inp.addEventListener("focus",function(){inp.select();});
+
+    st.appendChild(minus); st.appendChild(inp); st.appendChild(plus);
+    fld.appendChild(lab); fld.appendChild(st);
+    ref.inp[f.k]=inp;
+    return fld;
+  }
+
+  function bump(k,key,delta){
+    var rec=day(k); var v=(rec[key]||0)+delta; if(v<0)v=0; rec[key]=v;
+    els[k].inp[key].value=v; afterChange(k);
+  }
+  function afterChange(k){paintTotal(k);updateSummary();scheduleSave();}
+
+  function totalOf(rec){var t=0;TOTAL_KEYS.forEach(function(x){t+=rec[x]||0;});return t;}
+  function reachOf(rec){var t=0;REACH_KEYS.forEach(function(x){t+=rec[x]||0;});return t;}
+  function activity(rec){var a=rec.names&&rec.names.trim().length>0;FIELDS.forEach(function(f){if(rec[f.k])a=true;});return a;}
+
+  function paintTotal(k){
+    var rec=state.days[k]||blank(); var t=totalOf(rec);
+    els[k].total.textContent=t;
+    var ro=document.getElementById("rot-"+k); if(ro)ro.textContent=t;
+  }
+
+  function updateSummary(){
+    var apps=0,reach=0,logged=0;
+    DATES.forEach(function(dt){var r=state.days[iso(dt)]; if(!r)return;
+      apps+=totalOf(r); reach+=reachOf(r); if(activity(r))logged++;});
+    // streak backward from today
+    var streak=0;
+    for(var i=DATES.length-1;i>=0;i--){ if(iso(DATES[i])>TODAY_ISO)continue; var r=state.days[iso(DATES[i])];
+      if(r&&activity(r))streak++; else break; }
+    set("sApps",apps); set("sReach",reach); set("sDays",logged); set("sStreak",streak);
+    document.getElementById("bar").style.width=Math.round(logged/DATES.length*100)+"%";
+  }
+  function set(id,v){document.getElementById(id).textContent=v;}
+
+  // save
+  var t=null, saveEl=document.getElementById("saveState");
+  function scheduleSave(){
+    if(!canSave){saveEl.textContent="Saved on device: off — use Download backup";return;}
+    saveEl.textContent="Saving…";
+    if(t)clearTimeout(t);
+    t=setTimeout(function(){
+      var ok=rawSet(JSON.stringify(state));
+      saveEl.textContent=ok?"Saved on this phone ✓":"Couldn't save — use Download backup";
+    },450);
+  }
+  if(!canSave)saveEl.textContent="Saved on device: off — use Download backup";
+  else saveEl.textContent=hadSaved?"Saved on this phone ✓":"Saves automatically on this phone";
+
+  // navigation
+  function goToday(){var el=document.getElementById("d-"+TODAY_ISO);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
+  document.getElementById("toToday").addEventListener("click",goToday);
+  document.getElementById("floatToday").addEventListener("click",goToday);
+
+  // ---- export helpers ----
+  var HEAD=["Date","Day","Companies applied (unique)","Naukri applies","Company-site applies",
+    "LinkedIn applies","Other applies","Total applies","LinkedIn messages","Cold recruiter emails",
+    "Follow-ups","Company names"];
+  function rows(){
+    return DATES.map(function(dt){var k=iso(dt),r=state.days[k]||blank();
+      return [dt.getDate()+" "+MON[dt.getMonth()]+" "+dt.getFullYear(),DOW[dt.getDay()],
+        r.companies||0,r.naukri||0,r.site||0,r.linkedin||0,r.other||0,totalOf(r),
+        r.msgs||0,r.cold||0,r.followups||0,(r.names||"").replace(/\s*\n\s*/g,"; ")];});
+  }
+  function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  function download(name,text,type){
+    var b=new Blob([text],{type:type}); var u=URL.createObjectURL(b);
+    var a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a);
+    a.click(); setTimeout(function(){URL.revokeObjectURL(u);a.remove();},800);
+  }
+  document.getElementById("csv").addEventListener("click",function(){
+    var lines=[HEAD].concat(rows()).map(function(r){return r.map(csvCell).join(",");});
+    download("job-tracker.csv","\uFEFF"+lines.join("\n"),"text/csv;charset=utf-8");
+  });
+  document.getElementById("copy").addEventListener("click",function(){
+    var tsv=[HEAD].concat(rows()).map(function(r){return r.join("\t");}).join("\n");
+    var done=function(){var b=document.getElementById("copy");b.textContent="Copied ✓";setTimeout(function(){b.textContent="Copy for Sheets";},1600);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv).then(done,function(){fallbackCopy(tsv,done);});}
+    else fallbackCopy(tsv,done);
+  });
+  function fallbackCopy(txt,cb){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");cb();}catch(e){alert("Couldn't copy automatically.");}ta.remove();}
+
+  document.getElementById("backup").addEventListener("click",function(){
+    download("job-tracker-backup.json",JSON.stringify(state),"application/json");
+  });
+  document.getElementById("restoreBtn").addEventListener("click",function(){document.getElementById("restore").click();});
+  document.getElementById("restore").addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){try{var o=JSON.parse(fr.result);if(!o||!o.days)throw 0;state.days=o.days;syncAll();scheduleSave();alert("Backup restored.");}catch(err){alert("That file didn't look like a valid backup.");}};
+    fr.readAsText(f); e.target.value="";
+  });
+  document.getElementById("reset").addEventListener("click",function(){
+    if(!confirm("Clear every entry? This can't be undone (download a backup first if unsure)."))return;
+    state.days={}; syncAll(); scheduleSave();
+  });
+
+  function syncAll(){
+    DATES.forEach(function(dt){var k=iso(dt),rec=day(k),ref=els[k];
+      FIELDS.forEach(function(f){ref.inp[f.k].value=rec[f.k]||0;});
+      var ta=document.getElementById("nm-"+k); if(ta)ta.value=rec.names||"";
+      paintTotal(k);});
+    updateSummary();
+  }
+
+  updateSummary();
+  setTimeout(goToday,200);
+})();
+</script>
+</body>
+</html>
